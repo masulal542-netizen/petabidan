@@ -1,0 +1,366 @@
+:root {
+  --soft-blue: #3b82a6;
+  --soft-blue-dark: #2c6887;
+  --sage-green: #4e8d7c;
+  --light-teal: #e6f2f2;
+  --bg-canvas: #f7f9fb;
+  --border-soft: #dce5ec;
+  --text-ink: #162a3a;
+  --text-muted: #52667a;
+}
+
+html, body {
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  color: var(--text-ink);
+  background-color: var(--bg-canvas);
+  overflow-x: hidden;
+}
+
+h1, h2, h3, h4, h5, .navbar-brand {
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+}
+
+.font-mono-tabular {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.bg-soft-canvas {
+  background-color: var(--bg-canvas);
+}
+
+.text-ink {
+  color: var(--text-ink) !important;
+}
+
+.text-softblue {
+  color: var(--soft-blue) !important;
+}
+
+.text-sage {
+  color: var(--sage-green) !important;
+}
+
+.btn-softblue {
+  background-color: var(--soft-blue);
+  border-color: var(--soft-blue);
+  color: #ffffff;
+}
+
+.btn-softblue:hover, .btn-softblue:focus {
+  background-color: var(--soft-blue-dark);
+  border-color: var(--soft-blue-dark);
+  color: #ffffff;
+}
+
+.btn-sage {
+  background-color: var(--sage-green);
+  border-color: var(--sage-green);
+  color: #ffffff;
+}
+
+.btn-sage:hover {
+  background-color: #3d7566;
+  border-color: #3d7566;
+  color: #ffffff;
+}
+
+.brand-mark {
+  width: 30px;
+  height: 30px;
+  background-color: var(--light-teal);
+  color: var(--soft-blue);
+  font-size: 0.95rem;
+}
+
+.webgis-navbar {
+  border-color: var(--border-soft) !important;
+  min-height: 64px;
+}
+
+.soft-card {
+  background: #ffffff;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.soft-card:hover {
+  border-color: #bfd0dc;
+}
+
+/* Interactive Map Layout */
+.map-workspace {
+  display: flex;
+  height: calc(100vh - 65px);
+  min-height: 520px;
+  position: relative;
+}
+
+.map-sidebar {
+  width: 390px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-soft);
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.map-sidebar-list {
+  flex: 1;
+  overflow-y: auto;
+}
+
+.map-canvas-wrap {
+  flex: 1;
+  position: relative;
+  min-width: 0;
+}
+
+#webgisMap {
+  width: 100%;
+  height: 100%;
+  min-height: 440px;
+}
+
+#webgisMap.map-picking-origin {
+  cursor: crosshair !important;
+}
+
+.map-legend {
+  position: absolute;
+  bottom: 34px;
+  left: 12px;
+  z-index: 400;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 12px;
+  box-shadow: 0 4px 12px rgba(22, 42, 58, 0.08);
+}
+
+.facility-list-item {
+  border-bottom: 1px solid #edf2f5;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.facility-list-item:hover,
+.facility-list-item.active {
+  background-color: #edf6f9;
+}
+
+/* Sidebar Tabs */
+.map-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--border-soft);
+  background: #f8fbfd;
+}
+
+.map-mode-tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 11px 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  transition: all 0.15s ease;
+}
+
+.map-mode-tab:hover {
+  color: var(--soft-blue);
+  background: rgba(59, 130, 166, 0.05);
+}
+
+.map-mode-tab.active {
+  color: var(--soft-blue);
+  border-bottom-color: var(--soft-blue);
+  background: #ffffff;
+}
+
+/* Hide default Leaflet Routing Machine floating itinerary box (we render our clean UI in sidebar) */
+.leaflet-routing-container {
+  display: none !important;
+}
+
+/* Route Summary & Steps */
+.route-summary-box {
+  background: #f3f9fc;
+  border: 1px solid #cce0ec;
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.route-alt-btn {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-soft);
+  background: #ffffff;
+  font-size: 0.8rem;
+  transition: all 0.15s ease;
+}
+
+.route-alt-btn.active {
+  border-color: var(--soft-blue);
+  background: #eaf4fa;
+  color: var(--text-ink);
+  font-weight: 600;
+}
+
+.route-step-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 10px;
+  border-bottom: 1px solid #eef3f7;
+  font-size: 0.8rem;
+}
+
+.route-step-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--light-teal);
+  color: var(--soft-blue-dark);
+  font-size: 0.72rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* Live Tracking Floating Banner */
+.tracking-live-banner {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 460;
+  width: min(460px, calc(100% - 24px));
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #9dc9df;
+  border-radius: 12px;
+  padding: 10px 14px;
+  box-shadow: 0 8px 24px rgba(22, 42, 58, 0.14);
+}
+
+.gps-pulse-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #2563eb;
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.22);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* Photo Placeholder & Popup Styling */
+.facility-photo-placeholder {
+  background: linear-gradient(135deg, #eef6f7 0%, #e4eff5 100%);
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 0.78rem;
+  gap: 4px;
+}
+
+.popup-photo-wrap {
+  width: 100%;
+  height: 122px;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-soft);
+  margin-bottom: 8px;
+}
+
+.popup-photo-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.geocode-suggestions {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.geocode-suggestion-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #eef3f7;
+  background: #ffffff;
+  padding: 8px 10px;
+  font-size: 0.78rem;
+  color: var(--text-ink);
+}
+
+.geocode-suggestion-btn:hover {
+  background: #edf6f9;
+}
+
+.leaflet-popup-content-wrapper {
+  border-radius: 12px;
+  border: 1px solid var(--border-soft);
+}
+
+.leaflet-popup-content {
+  margin: 12px;
+  max-width: min(290px, calc(100vw - 56px));
+}
+
+.webgis-marker-pin {
+  background: transparent;
+  border: none;
+}
+
+.mobile-map-offcanvas {
+  height: 78vh !important;
+  max-height: 82vh;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+}
+
+@media (max-width: 991.98px) {
+  .map-workspace {
+    flex-direction: column;
+    height: calc(100vh - 64px);
+  }
+  .map-sidebar {
+    display: none;
+  }
+  #webgisMap {
+    height: calc(100vh - 122px);
+    min-height: 420px;
+  }
+  .map-legend {
+    bottom: 24px;
+    left: 10px;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+}
