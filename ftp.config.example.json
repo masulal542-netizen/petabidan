@@ -1,0 +1,24 @@
+{
+  "host": "ftpupload.net",
+  "port": 21,
+  "username": "if0_XXXXXXXX",
+  "password": "GANTI_DENGAN_HOSTING_PASSWORD_ANDA",
+  "remote_dir": "/htdocs",
+  "use_tls": true,
+  "poll_interval": 1.0,
+  "exclude": [
+    ".git",
+    ".git/**",
+    ".vscode",
+    ".vscode/**",
+    "scripts",
+    "scripts/**",
+    "ftp.config.json",
+    "ftp.config.example.json",
+    ".ftp-sync-state.json",
+    ".gitignore",
+    "*.sql",
+    "README.md",
+    "uploads/fasilitas/.gitkeep"
+  ]
+}
