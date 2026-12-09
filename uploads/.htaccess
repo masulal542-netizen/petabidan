@@ -1,0 +1,5 @@
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Cegah eksekusi skrip PHP/CGI berbahaya di dalam folder uploads
+  RewriteRule \.(php|php[0-9]?|phtml|phar|pl|py|cgi|sh)$ - [F,L,NC]
+</IfModule>

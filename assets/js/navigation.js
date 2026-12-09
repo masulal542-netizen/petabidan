@@ -772,6 +772,48 @@
     });
   }
 
+  function formatClientPhotonFeature(feat) {
+    const coords = feat && feat.geometry && feat.geometry.coordinates;
+    if (!Array.isArray(coords) || coords.length < 2) return null;
+    const lng = Number(coords[0]);
+    const lat = Number(coords[1]);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+
+    const p = (feat && feat.properties) || {};
+    const name = String(p.name || p.street || p.locality || p.district || p.city || '').trim();
+    if (!name) return null;
+
+    const regionParts = [];
+    ['locality', 'district', 'city', 'county', 'state', 'country'].forEach((key) => {
+      const val = String(p[key] || '').trim();
+      if (
+        val &&
+        val.toLowerCase() !== name.toLowerCase() &&
+        !regionParts.includes(val)
+      ) {
+        regionParts.push(val);
+      }
+    });
+    const region = regionParts.slice(0, 3).join(', ') || 'Indonesia';
+    return {
+      name,
+      region,
+      label: `${name}, ${region}`,
+      lat,
+      lng,
+    };
+  }
+
+  async function searchPhotonClient(q, signal) {
+    const url = `https://photon.komoot.io/api/?limit=6&lat=-6.628985&lon=110.725809&q=${encodeURIComponent(q)}`;
+    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    const features = data && Array.isArray(data.features) ? data.features : null;
+    if (!features) return null;
+    return features.map(formatClientPhotonFeature).filter(Boolean);
+  }
+
   async function searchManualAddress(query) {
     const q = String(query || '').trim();
     if (geocodeController) {
@@ -792,22 +834,38 @@
     const signal = geocodeController.signal;
 
     try {
-      const url = `${cfg.baseUrl}/api/geocode.php?q=${encodeURIComponent(q)}`;
-      const res = await fetch(url, {
-        headers: { Accept: 'application/json' },
-        signal,
-      });
+      let items = null;
+      let serverErrMsg = null;
 
-      const payload = await res.json().catch(() => null);
-      if (!res.ok) {
+      try {
+        const url = `${cfg.baseUrl}/api/geocode.php?q=${encodeURIComponent(q)}`;
+        const res = await fetch(url, {
+          headers: { Accept: 'application/json' },
+          signal,
+        });
+        const payload = await res.json().catch(() => null);
+        if (res.ok && payload && Array.isArray(payload.results)) {
+          items = payload.results;
+        } else if (payload && payload.error) {
+          serverErrMsg = payload.error;
+        }
+      } catch (proxyErr) {
+        if (proxyErr && proxyErr.name === 'AbortError') throw proxyErr;
+      }
+
+      // Fallback langsung ke Photon CORS jika proxy PHP gagal (mis. cURL diblokir di shared hosting)
+      if (items === null) {
+        items = await searchPhotonClient(q, signal);
+      }
+
+      if (items === null) {
         const msg =
-          (payload && payload.error) ||
+          serverErrMsg ||
           'Layanan pencarian lokasi sedang tidak tersedia. Coba lagi atau gunakan tombol Pilih di Peta.';
         renderSuggestionsToAll(`<div class="p-2 small text-danger">${msg}</div>`);
         return;
       }
 
-      const items = Array.isArray(payload && payload.results) ? payload.results : [];
       if (!items.length) {
         renderSuggestionsToAll(
           `<div class="p-2 small text-muted">Lokasi "<strong>${q.replace(/[<>&"']/g, '')}</strong>" tidak ditemukan. Coba kata kunci lebih spesifik (mis. "Desa Bawu", "Batealit", "Alun-Alun Jepara") atau gunakan Pilih di Peta.</div>`
@@ -868,15 +926,35 @@
       autoRoute: true,
     });
     try {
+      let resolvedLabel = null;
       const res = await fetch(
         `${cfg.baseUrl}/api/geocode.php?mode=reverse&lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`
-      );
-      if (res.ok) {
-        const data = await res.json();
-        if (data && data.label && navState.origin && navState.origin.source === 'map') {
-          navState.origin.label = data.label;
-          updateOriginMarker();
+      ).catch(() => null);
+
+      if (res && res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data && data.label && data.name !== 'Titik Peta') {
+          resolvedLabel = data.label;
         }
+      }
+
+      if (!resolvedLabel) {
+        const phRes = await fetch(
+          `https://photon.komoot.io/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`
+        ).catch(() => null);
+        if (phRes && phRes.ok) {
+          const phData = await phRes.json().catch(() => null);
+          const feat = phData && Array.isArray(phData.features) ? phData.features[0] : null;
+          const formatted = feat ? formatClientPhotonFeature(feat) : null;
+          if (formatted && formatted.label) {
+            resolvedLabel = formatted.label;
+          }
+        }
+      }
+
+      if (resolvedLabel && navState.origin && navState.origin.source === 'map') {
+        navState.origin.label = resolvedLabel;
+        updateOriginMarker();
       }
     } catch (err) {
       // Keep coordinate label

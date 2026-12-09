@@ -1,0 +1,16 @@
+DirectoryIndex index.php index.html
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Lindungi folder dan file sensitif agar tidak dapat diakses lewat browser
+  RewriteRule ^config(/|$) - [F,L]
+  RewriteRule ^\.git(/|$) - [F,L]
+  RewriteRule ^(.*\.sql|README\.md|DEPLOY_INFINITYFREE\.md|\.gitignore)$ - [F,L,NC]
+
+  # Aktifkan redirect ke HTTPS setelah Free SSL di InfinityFree aktif
+  # (hapus tanda # pada 3 baris di bawah ini setelah SSL berstatus Active)
+  # RewriteCond %{HTTPS} !=on
+  # RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  # RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>

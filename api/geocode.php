@@ -6,11 +6,17 @@ header('Cache-Control: no-store');
 
 const BAWU_LAT = -6.628985;
 const BAWU_LNG = 110.725809;
-const GEOCODE_USER_AGENT = 'WebGIS-Desa-Bawu-Jepara/1.0 (https://localhost/webgis-bawu)';
 const ALLOWED_GEOCODE_HOSTS = [
     'nominatim.openstreetmap.org',
     'photon.komoot.io',
 ];
+
+function getGeocodeUserAgent(): string
+{
+    $host = preg_replace('/[^a-zA-Z0-9.\-:]/', '', (string) ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    $scheme = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+    return 'WebGIS-Desa-Bawu-Jepara/1.0 (' . $scheme . '://' . ($host !== '' ? $host : 'localhost') . ')';
+}
 
 function httpGetJson(string $url, int $timeoutSec = 8): array
 {
@@ -29,7 +35,7 @@ function httpGetJson(string $url, int $timeoutSec = 8): array
             CURLOPT_HTTPHEADER => [
                 'Accept: application/json',
                 'Accept-Language: id,en;q=0.8',
-                'User-Agent: ' . GEOCODE_USER_AGENT,
+                'User-Agent: ' . getGeocodeUserAgent(),
             ],
         ]);
         $body = curl_exec($ch);
@@ -49,7 +55,7 @@ function httpGetJson(string $url, int $timeoutSec = 8): array
             'method' => 'GET',
             'timeout' => $timeoutSec,
             'follow_location' => 0,
-            'header' => "Accept: application/json\r\nAccept-Language: id,en;q=0.8\r\nUser-Agent: " . GEOCODE_USER_AGENT . "\r\n",
+            'header' => "Accept: application/json\r\nAccept-Language: id,en;q=0.8\r\nUser-Agent: " . getGeocodeUserAgent() . "\r\n",
         ],
     ]);
     $body = @file_get_contents($url, false, $ctx);

@@ -1,22 +1,78 @@
 <?php
 declare(strict_types=1);
 
+$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+    || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_set_cookie_params([
         'lifetime' => 0,
         'path' => '/',
         'httponly' => true,
+        'secure' => $isHttps,
         'samesite' => 'Lax',
     ]);
     session_start();
 }
 
-// Konfigurasi koneksi MySQL XAMPP (dapat disesuaikan lewat environment variable)
-define('DB_HOST', getenv('WEBGIS_DB_HOST') ?: '127.0.0.1');
-define('DB_NAME', getenv('WEBGIS_DB_NAME') ?: 'webgis_bawu');
-define('DB_USER', getenv('WEBGIS_DB_USER') ?: 'root');
-define('DB_PASS', getenv('WEBGIS_DB_PASS') !== false ? getenv('WEBGIS_DB_PASS') : '');
-define('BASE_URL', rtrim(getenv('WEBGIS_BASE_URL') ?: '/webgis-bawu', '/'));
+// Muat konfigurasi lokal/produksi jika tersedia (misal untuk InfinityFree)
+$localConfigFile = __DIR__ . '/config.local.php';
+if (is_file($localConfigFile)) {
+    require_once $localConfigFile;
+}
+
+function detectBaseUrl(): string
+{
+    $envBase = getenv('WEBGIS_BASE_URL');
+    if ($envBase !== false && $envBase !== '') {
+        return rtrim($envBase, '/');
+    }
+
+    $isWin = (DIRECTORY_SEPARATOR === '\\');
+    $startsWithPath = static fn(string $haystack, string $needle): bool =>
+        $isWin ? strncasecmp($haystack, $needle, strlen($needle)) === 0 : str_starts_with($haystack, $needle);
+    $endsWithPath = static fn(string $haystack, string $needle): bool =>
+        strlen($haystack) >= strlen($needle)
+        && ($isWin
+            ? strcasecmp(substr($haystack, -strlen($needle)), $needle) === 0
+            : str_ends_with($haystack, $needle));
+
+    $projectRoot = str_replace('\\', '/', realpath(dirname(__DIR__)) ?: dirname(__DIR__));
+    $scriptFile = str_replace('\\', '/', realpath($_SERVER['SCRIPT_FILENAME'] ?? '') ?: ($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $scriptName = str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+
+    if ($scriptFile !== '' && $scriptName !== '' && $startsWithPath($scriptFile, $projectRoot . '/')) {
+        $relScript = substr($scriptFile, strlen($projectRoot));
+        if ($relScript !== '' && $endsWithPath($scriptName, $relScript)) {
+            $prefix = substr($scriptName, 0, strlen($scriptName) - strlen($relScript));
+            return rtrim($prefix, '/');
+        }
+    }
+
+    $docRoot = str_replace('\\', '/', realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: ($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    if ($docRoot !== '' && $startsWithPath($projectRoot, $docRoot)) {
+        return rtrim(substr($projectRoot, strlen($docRoot)), '/');
+    }
+
+    return '';
+}
+
+// Konfigurasi koneksi MySQL (otomatis mendukung lokal XAMPP maupun shared hosting)
+if (!defined('DB_HOST')) {
+    define('DB_HOST', getenv('WEBGIS_DB_HOST') ?: '127.0.0.1');
+}
+if (!defined('DB_NAME')) {
+    define('DB_NAME', getenv('WEBGIS_DB_NAME') ?: 'webgis_bawu');
+}
+if (!defined('DB_USER')) {
+    define('DB_USER', getenv('WEBGIS_DB_USER') ?: 'root');
+}
+if (!defined('DB_PASS')) {
+    define('DB_PASS', getenv('WEBGIS_DB_PASS') !== false ? getenv('WEBGIS_DB_PASS') : '');
+}
+if (!defined('BASE_URL')) {
+    define('BASE_URL', detectBaseUrl());
+}
 
 function getDB(): PDO
 {
@@ -36,7 +92,7 @@ function getDB(): PDO
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
     } catch (PDOException $e) {
         http_response_code(500);
-        exit('Koneksi database gagal. Pastikan MySQL di XAMPP aktif dan database webgis_bawu telah diimpor.');
+        exit('Koneksi database gagal. Pastikan layanan MySQL aktif dan kredensial di config/config.local.php atau config/database.php sudah benar.');
     }
 
     return $pdo;
